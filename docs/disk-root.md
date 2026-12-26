@@ -2,17 +2,13 @@
 
 ## Goal
 
-`make` and `make disk` produce one bootable GPT/ext4 disk image per image
-variant (`output-mmu/images/disk.img` and `output-mmu-max/images/disk.img`).
-The emulator attaches the disk with `-D`; U-Boot loads the kernel and the DTB
-from `/boot` on the single partition and the kernel mounts that partition as
-its root filesystem. The kernel has no initramfs.
+`make disk` and `make disk-max` each produce one bootable GPT/ext4 disk image: `artifacts/disk.img` and `artifacts/disk-max.img`. Plain `make` produces both.
+
+The emulator attaches the disk with `-D`. U-Boot loads the kernel and the DTB from `/boot` on the single partition. The kernel then mounts that partition as its root filesystem. The kernel has no initramfs.
 
 ## Status
 
-Implemented and validated. Both the minimal and maximal images boot from their
-own GPT/ext4 disk: `vda1` holds `/boot` and the root, the kernel pivots into the
-new rootfs, and the login shell appears.
+Implemented and validated. Both images boot from their own disk to the login shell. The partition `vda1` holds both `/boot` and the root filesystem.
 
 ## Decisions
 
@@ -24,7 +20,7 @@ new rootfs, and the login shell appears.
 | 4   | One 1GiB ext4 partition for both variants                                                              | Room for glibc, Python 3, `mc`, `nano` and `links`; one filesystem to manage.                                                        |
 | 5   | The partition starts at 1M and is partition 1                                                          | U-Boot keeps `ext4load virtio 0:1` for `/boot/Image` and `/boot/linux.dtb`.                                                         |
 | 6   | Fixed GPT `PARTUUID` as the root reference                                                             | GPT-native and robust to device naming; the partition type UUID is predefined, the PARTUUID is a chosen constant.                    |
-| 7   | One fixed PARTUUID constant duplicated in `configs/genimage-mmu.cfg` and both DTS files                | Stable constant, two-line duplication, and no DTS templating or moving the DTS out of the emulator repo.                             |
+| 7   | One fixed PARTUUID constant duplicated in `configs/genimage-mmu.cfg` and both DTS files                | Needs no DTS templates, and the DTS files stay in the emulator repo.                             |
 | 8   | A post-build script copies the kernel and DTB into `/boot` in the rootfs                               | genimage builds the ext4 from Buildroot's `rootfs.ext4`, so the boot files must be in `$(TARGET_DIR)/boot` before the ext2 image step. |
 
 ## Disk layout

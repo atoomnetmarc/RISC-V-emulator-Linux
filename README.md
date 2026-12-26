@@ -37,21 +37,18 @@ make disk-max       # maximal disk image in artifacts/
 make artifacts      # all final images in artifacts/
 ```
 
-Buildroot source, downloads and build outputs live outside the repository in
-`$XDG_CACHE_HOME/riscv-emulator` (default `~/.cache/riscv-emulator`). This
-repository is a Buildroot external tree: `external.desc`, `external.mk`,
-`Config.in`, the defconfigs, patches and overlay stay here. Buildroot is cloned
-once, patched in the cache and never written to from the repository. Only the
-final images are copied back into the gitignored `artifacts/` directory.
+This repository is a Buildroot external tree. It contains `external.desc`, `external.mk`, `Config.in`, the defconfigs, the patches and the overlay.
 
-The build needs `dtc` and a host toolchain. Override `XDG_CACHE_HOME` to move
-the cache. `make distclean` removes the outputs and artifacts but keeps the
-cache; `make purge-cache` removes the Buildroot source, downloads and outputs.
+Everything else is in the cache, `$XDG_CACHE_HOME/riscv-emulator` (default `~/.cache/riscv-emulator`): the Buildroot source, the downloads and the build output. Set `XDG_CACHE_HOME` to move the cache. The build copies only the final images to `artifacts/`, which git ignores.
 
-`make run` also needs the boot stages from their own repos: build U-Boot with
-`make -C ../RISC-V-emulator-u-boot build` and OpenSBI with
-`make -C ../RISC-V-emulator-opensbi build build-max`. Both stages are pinned
-and built from source.
+The build needs `dtc` and a host toolchain. `make distclean` removes the outputs and artifacts but keeps the Buildroot source and downloads. `make purge-cache` removes those too.
+
+`make run` also needs OpenSBI and U-Boot. Build them from their own repositories:
+
+```sh
+make -C ../RISC-V-emulator-opensbi build build-max
+make -C ../RISC-V-emulator-u-boot build
+```
 
 # Run
 
@@ -62,9 +59,7 @@ make run-disasm     # minimal image with the instruction tracer
 make run-max-disasm # maximal image with the instruction tracer
 ```
 
-`make run` and `make run-max` expand to the following emulator invocations.
-Build the DTBs first with `make artifacts/linux-mmu.dtb` and
-`make artifacts/linux-mmu-max.dtb`, or build everything with `make artifacts`.
+To start the emulator yourself, run `make artifacts` first and then use one of these commands. They do the same as `make run` and `make run-max`.
 
 ```sh
 # minimal: OpenSBI at 0x80000000, U-Boot at 0x80400000, Linux from the disk
@@ -82,29 +77,23 @@ Build the DTBs first with `make artifacts/linux-mmu.dtb` and
     -D artifacts/disk-max.img
 ```
 
-Override `OPENSBI`, `OPENSBI_MAX`, `UBOOT`, `EMULATOR_DIR` or `DTS` on the
-`make` command line to use other builds. Add `-m <instructions>` to stop after
-a fixed instruction count, `-N <ifname>` to attach a TAP interface to
-virtio-net, or `-v` for an instruction trace.
+To use other builds, set `OPENSBI`, `OPENSBI_MAX`, `UBOOT`, `EMULATOR_DIR` or `DTS` on the `make` command line.
 
-# Terminal size
+Useful extra options of the emulator:
 
-Both images run the interactive shell on `hvc0` (virtio-console). The minimal
-image keeps `ttyS0` as a second console for kernel messages and early boot;
-`/dev/console` — and therefore the login — is `hvc0`. Host input is fed to both
-consoles, so typing on the minimal image can produce occasional `ttyS0: input
-overrun` messages.
+- `-m <instructions>` stops after a fixed number of instructions.
+- `-N <ifname>` attaches a TAP interface to virtio-net.
+- `-v` prints an instruction trace.
 
-The Native emulator reads the host terminal size with `TIOCGWINSZ` at startup
-and on `SIGWINCH`, then publishes it through the virtio-console `F_SIZE` config
-space. The guest driver calls `hvc_resize()`, so `sl`, editors and other
-full-screen programs follow host resizes. Without a tty (pipes, snapshots) the
-size falls back to 80x25.
+# After a DTS change
 
-U-Boot loads `/boot/Image` and `/boot/linux.dtb` from the single ext4 partition
-of the disk image, not the DTB passed with `-b`. After changing a DTS, run
-`make disk` (or `make artifacts`) to refresh `artifacts/disk.img`; rebuilding
-only the DTB is not enough.
+Run `make disk` or `make artifacts` after you change a DTS. Building only the DTB is not enough: U-Boot loads `/boot/linux.dtb` from the disk image, not the DTB that you pass with `-b`.
+
+# Console and terminal size
+
+You log in on `hvc0` (virtio-console) in both images. The minimal image also has `ttyS0` for kernel messages and early boot. Both consoles receive your input, so typing in the minimal image can cause `ttyS0: input overrun` messages. You can ignore them.
+
+The guest follows the size of your terminal, also when you resize it. Full-screen programs such as editors therefore work as expected. Without a terminal (pipes, snapshots) the size is 80x25. See [the virtio-console documentation](../RISC-V-emulator-Devices/docs/virtio_console.md#terminal-size) for how this works.
 
 # Snapshot from Native to SimAVR
 
@@ -129,7 +118,14 @@ kill -USR1 $(pidof RV32I-linux-mmu-max)
     ../RISC-V-emulator-AVR/hex/ATmega1284P_linux-mmu-max.hex
 ```
 
-Step 2 writes `boot-snapshot.json` with the CPU and device state and `boot-snapshot.bin` with the 64 MiB guest RAM. `pidof` uses the kernel process name, which is truncated to 15 characters, so `RV32I-linux-mmu-max` appears as `RV32I-linux-mmu`. Native continues after writing the snapshot. Stop Native before step 3 so both emulators do not write the same disk image. SimAVR also accepts `-S <prefix>` and `SIGUSR1`, so a run that started on Native can be snapshotted again on SimAVR.
+Step 2 writes two files, and Native keeps running:
+
+- `boot-snapshot.json`: the CPU and device state
+- `boot-snapshot.bin`: the 64 MiB of guest RAM
+
+Stop Native before step 3. Otherwise both emulators write to the same disk image.
+
+SimAVR can also write snapshots with `-S <prefix>` and `SIGUSR1`.
 
 # Disk layout
 
