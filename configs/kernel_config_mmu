@@ -1,6 +1,6 @@
 #
 # Automatically generated file; DO NOT EDIT.
-# Linux/riscv 7.3.6 Kernel Configuration
+# Linux/riscv 7.4.0 Kernel Configuration
 #
 CONFIG_CC_VERSION_TEXT="riscv32-buildroot-linux-uclibc-gcc.br_real (Buildroot 2026.08.1-dirty) 15.3.0"
 CONFIG_CC_IS_GCC=y
@@ -1269,7 +1269,7 @@ CONFIG_HAVE_KCSAN_COMPILER=y
 # CONFIG_DEBUG_PAGEALLOC is not set
 # CONFIG_PAGE_OWNER is not set
 # CONFIG_PAGE_POISONING is not set
-CONFIG_ARCH_HAS_DEBUG_WX=y
+# CONFIG_CHECK_WX is not set
 CONFIG_HAVE_DEBUG_KMEMLEAK=y
 # CONFIG_DEBUG_KMEMLEAK is not set
 # CONFIG_DEBUG_OBJECTS is not set

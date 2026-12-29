@@ -28,7 +28,7 @@ implements. Each image has its own kernel, root filesystem and GPT disk.
 # Build
 
 ```sh
-make buildroot      # clone Buildroot 2026.08.1 into the cache
+make buildroot      # clone Buildroot 2026.11 into the cache
 make                # both images and both disks
 make build          # minimal Image and rootfs.ext4
 make build-max      # maximal Image and rootfs.ext4
