@@ -17,8 +17,11 @@ The MMU image uses:
 - `CONFIG_RTC_HCTOSYS=y`
 - `CONFIG_RTC_HCTOSYS_DEVICE="rtc0"`
 - `CONFIG_RTC_DRV_GOLDFISH=y`
+- `CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y`
 
-The image keeps the ext4 disk root and the virtio devices. The libc is glibc, with `nano`, `mc`, `links` and Python 3 in the rootfs. U-Boot loads the kernel `Image` at `0x80600000`; OpenSBI `fw_jump` is the firmware. OpenSBI is built in [`RISC-V-emulator-opensbi`](../../RISC-V-emulator-opensbi) with the `base,ipi,time` SBI extensions. The DTS supplies `riscv,isa-base` and `riscv,isa-extensions` for ISA detection; the legacy `riscv,isa` string stays for boot stages that use it.
+The emulator pays per instruction, so the kernel is built with `-O2`, without the stack protector and without drivers for hardware that the emulator does not have (`VT`, `INPUT`, `ETHERNET`, `WLAN` and the vendor ISA extensions). The virtio-net driver does not need `ETHERNET`.
+
+The image keeps the ext4 disk root and the virtio devices. The libc is glibc, with `nano`, `mc`, `links` and Python 3 in the rootfs. U-Boot loads the kernel `Image` at `0x80400000`; OpenSBI `fw_jump` is the firmware. OpenSBI is built in [`RISC-V-emulator-opensbi`](../../RISC-V-emulator-opensbi) with the `base,ipi,time` SBI extensions. The DTS supplies `riscv,isa-base` and `riscv,isa-extensions` for ISA detection; the legacy `riscv,isa` string stays for boot stages that use it.
 
 ## Linux constraints
 

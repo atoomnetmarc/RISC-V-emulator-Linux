@@ -145,7 +145,7 @@ partition by `PARTUUID`.
 
 # Notes
 
-- The kernel `Image` is loaded by U-Boot at `0x80600000`; OpenSBI runs in
+- The kernel `Image` is loaded by U-Boot at `0x80400000`; OpenSBI runs in
   M-mode and provides the SBI.
 - The DTB's `chosen/bootargs` is authoritative; `CONFIG_CMDLINE` is only a
   fallback.
